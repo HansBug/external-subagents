@@ -190,6 +190,7 @@ describe('start command', () => {
     });
 
     const callOptions = vi.mocked(runExec).mock.calls[0]?.[0];
+    expect(callOptions?.workingDir).toBe('/tmp/demo-repo');
     expect(callOptions?.transformPrompt).toBeTypeOf('function');
     const sample = callOptions.transformPrompt?.('Investigate.');
     expect(sample).toContain('/tmp/demo-repo');
@@ -432,6 +433,7 @@ describe('start command', () => {
         wait: true,
         backend: 'claude',
         model: 'opus',
+        workingDir: '/tmp/claude-repo',
         cliPath: CLI_PATH,
       });
 
@@ -440,6 +442,7 @@ describe('start command', () => {
           backend: 'claude',
           model: 'opus',
           permissions: 'workspace-write',
+          workingDir: '/tmp/claude-repo',
         })
       );
 

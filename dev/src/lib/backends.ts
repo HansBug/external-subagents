@@ -136,7 +136,7 @@ export const claudeBackend: Backend = {
   command: 'claude',
 
   buildArgs(options) {
-    const args = ['-p', '--output-format', 'stream-json'];
+    const args = ['-p', '--output-format', 'stream-json', '--verbose'];
 
     if (options.model) {
       args.push('--model', options.model);

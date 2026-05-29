@@ -101,17 +101,22 @@ export async function runSendThreadWorkflow(
     }
   }
 
+  const resumeArgs = backend === 'claude'
+    ? ['--resume', options.threadId]
+    : ['resume', options.threadId];
+
   const execResult = await runExec({
     promptBody: inlinePrompt ?? undefined,
     promptFile: inlinePrompt ? undefined : promptFile!,
     outputLastPath: options.outputLastPath
       ? path.resolve(options.outputLastPath)
       : undefined,
-    extraArgs: ['resume', options.threadId],
+    extraArgs: resumeArgs,
     transformPrompt,
     onProgress: options.onProgress,
     backend,
     permissions,
+    workingDir: options.workingDir,
   });
 
   const logPath = paths.logFile(options.threadId);

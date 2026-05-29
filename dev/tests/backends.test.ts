@@ -149,6 +149,7 @@ describe('backends', () => {
         expect(args).toContain('-p');
         expect(args).toContain('--output-format');
         expect(args).toContain('stream-json');
+        expect(args).toContain('--verbose');
         expect(args).toContain('--permission-mode');
         // Default when no permissions specified maps to acceptEdits (workspace-write)
         expect(args).toContain('acceptEdits');

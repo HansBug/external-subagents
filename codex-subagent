@@ -15210,7 +15210,7 @@ var claudeBackend = {
   name: "claude",
   command: "claude",
   buildArgs(options) {
-    const args = ["-p", "--output-format", "stream-json"];
+    const args = ["-p", "--output-format", "stream-json", "--verbose"];
     if (options.model) {
       args.push("--model", options.model);
     }
@@ -15299,7 +15299,12 @@ async function runExec(options) {
   }
   const env = await buildBackendEnv(backend.name);
   const lines = [];
-  const child = env ? execa(backend.command, args, { input: promptBody, env }) : execa(backend.command, args, { input: promptBody });
+  const execOptions = {
+    input: promptBody,
+    ...env ? { env } : {},
+    ...options.workingDir ? { cwd: import_node_path11.default.resolve(options.workingDir) } : {}
+  };
+  const child = execa(backend.command, args, execOptions);
   if (child.stdout && options.onProgress) {
     let buffer = "";
     child.stdout.on("data", (chunk) => {
@@ -15367,6 +15372,12 @@ async function runExec(options) {
   }
   if (!sessionId) {
     throw new Error(`${backend.name} output missing session start event`);
+  }
+  const lastText = [...messages].reverse().find((message) => message.text)?.text;
+  if (backend.name !== "codex" && options.outputLastPath && lastText) {
+    const outputPath = import_node_path11.default.resolve(options.outputLastPath);
+    await (0, import_promises17.mkdir)(import_node_path11.default.dirname(outputPath), { recursive: true });
+    await (0, import_promises17.writeFile)(outputPath, lastText, "utf8");
   }
   return {
     thread_id: sessionId,
@@ -15545,7 +15556,8 @@ async function runStartThreadWorkflow(options) {
     backend,
     permissions: options.permissions,
     profile: options.profile,
-    model: options.model
+    model: options.model,
+    workingDir: options.workingDir
   });
   const registry = new Registry(paths);
   await registry.upsert({
@@ -16175,15 +16187,17 @@ async function runSendThreadWorkflow(options) {
       return { threadId: options.threadId };
     }
   }
+  const resumeArgs = backend === "claude" ? ["--resume", options.threadId] : ["resume", options.threadId];
   const execResult = await runExec({
     promptBody: inlinePrompt ?? void 0,
     promptFile: inlinePrompt ? void 0 : promptFile,
     outputLastPath: options.outputLastPath ? import_node_path15.default.resolve(options.outputLastPath) : void 0,
-    extraArgs: ["resume", options.threadId],
+    extraArgs: resumeArgs,
     transformPrompt,
     onProgress: options.onProgress,
     backend,
-    permissions
+    permissions,
+    workingDir: options.workingDir
   });
   const logPath = paths.logFile(options.threadId);
   await appendMessages(logPath, execResult.messages ?? []);

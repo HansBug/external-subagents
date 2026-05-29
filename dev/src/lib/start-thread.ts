@@ -56,6 +56,7 @@ export async function runStartThreadWorkflow(
     permissions: options.permissions,
     profile: options.profile,
     model: options.model,
+    workingDir: options.workingDir,
   });
 
   const registry = new Registry(paths);

@@ -43,6 +43,7 @@ export interface ExecOptions {
   profile?: string;
   /** Model to use (e.g., 'sonnet', 'opus', 'haiku') */
   model?: string;
+  workingDir?: string;
 }
 
 export async function runExec(options: ExecOptions): Promise<ExecResult> {
@@ -72,9 +73,12 @@ export async function runExec(options: ExecOptions): Promise<ExecResult> {
 
   // Stream stdout to count lines for progress reporting
   const lines: string[] = [];
-  const child = env
-    ? execa(backend.command, args, { input: promptBody, env })
-    : execa(backend.command, args, { input: promptBody });
+  const execOptions = {
+    input: promptBody,
+    ...(env ? { env } : {}),
+    ...(options.workingDir ? { cwd: path.resolve(options.workingDir) } : {}),
+  };
+  const child = execa(backend.command, args, execOptions);
 
   if (child.stdout && options.onProgress) {
     let buffer = '';
@@ -162,6 +166,13 @@ export async function runExec(options: ExecOptions): Promise<ExecResult> {
 
   if (!sessionId) {
     throw new Error(`${backend.name} output missing session start event`);
+  }
+
+  const lastText = [...messages].reverse().find((message) => message.text)?.text;
+  if (backend.name !== 'codex' && options.outputLastPath && lastText) {
+    const outputPath = path.resolve(options.outputLastPath);
+    await mkdir(path.dirname(outputPath), { recursive: true });
+    await writeFile(outputPath, lastText, 'utf8');
   }
 
   return {

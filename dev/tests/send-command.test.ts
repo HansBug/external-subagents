@@ -102,6 +102,45 @@ describe('send command', () => {
     expect(output.join('')).toContain('Sent prompt to thread thread-123');
   });
 
+  it('uses Claude resume flags for Claude threads', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'codex-subagent-send-claude-'));
+    const codexRoot = path.join(root, '.codex-subagent');
+    const paths = new Paths(codexRoot);
+    await paths.ensure();
+
+    const registry = new Registry(paths);
+    await registry.upsert({
+      thread_id: 'claude-session-123',
+      role: 'researcher',
+      permissions: 'workspace-write',
+      status: 'completed',
+      controller_id: 'controller-one',
+      backend: 'claude',
+    });
+
+    const promptFile = path.join(root, 'prompt.txt');
+    await writeFile(promptFile, 'Please continue.');
+
+    const fixture = await loadFixture();
+    vi.mocked(runExec).mockResolvedValueOnce(fixture);
+
+    await sendCommand({
+      rootDir: codexRoot,
+      threadId: 'claude-session-123',
+      promptFile,
+      controllerId: 'controller-one',
+      wait: true,
+      cliPath: CLI_PATH,
+    });
+
+    expect(runExec).toHaveBeenCalledWith(
+      expect.objectContaining({
+        backend: 'claude',
+        extraArgs: ['--resume', 'claude-session-123'],
+      })
+    );
+  });
+
   it('throws when thread metadata is missing', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'codex-subagent-send-missing-'));
     const codexRoot = path.join(root, '.codex-subagent');
@@ -235,6 +274,7 @@ describe('send command', () => {
     });
 
     const callOptions = vi.mocked(runExec).mock.calls[0]?.[0];
+    expect(callOptions?.workingDir).toBe('/tmp/demo-repo');
     expect(callOptions?.transformPrompt).toBeTypeOf('function');
     const sample = callOptions.transformPrompt?.('Original prompt');
     expect(sample).toContain('/tmp/demo-repo');
